@@ -6,7 +6,8 @@
   "theme": "system",
   "accent": "system",
   "output_folder": "~/.local/state/rss2md",
-  "fold_read": true
+  "fold_read": true,
+  "new_tab": true
  },
  "feeds": {
   "Comics": {

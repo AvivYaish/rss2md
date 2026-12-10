@@ -2,11 +2,12 @@
 """
 Saves the new items of the feeds in an OPML file as full articles, e.g., for feeds.opml, in rss2md_feeds_YYYYMMDDHHmm.md and .html, reading pages with my Firefox cookies, so my subscriptions apply.
 Install: pip install feedparser requests trafilatura markdown-it-py tqdm. Run: python rss2md.py feeds.opml
-The saved items go to feeds.seen.json, next to the OPML file, whose settings set the look of both outputs, where null and "system" keep the viewer's choice:
+The outputs and the saved items go to ~/.local/state/rss2md, the latter to feeds.seen.json, whose settings set the look of both outputs, where null and "system" keep the viewer's choice:
 text_px, chars_per_line, sidebar_px, theme ("light" or "dark") and accent (e.g., "#c05050").
+There too, output_folder sets where the outputs go (e.g., "~/Documents/rss"), and new_tab whether the .html opens links in new tabs. The outputs, which say so when nothing is new, are printed as click-to-open links.
 Clicking a heading folds its folder, feed or entry, and viewers that apply CSS (e.g., VS Code) show the contents as a sidebar.
 Where scripts run (i.e., the .html, and VS Code with its preview security set to "Disable"), one can drag the sidebar's edge and use these keys:
-q and w for the previous and next entry, a and s for feeds, 3 and 4 for folders, 1 and 2 to scroll, e to fold the folder, and d to open the page (in VS Code, d then Enter).
+q and w for the previous and next entry, a and s for feeds, 3 and 4 for folders (q, a and 3 unfold what they reach), 1 and 2 to scroll, e to fold the folder, r to fold the entry (w folds the entry it leaves, and its feed and folder once it leaves them, while fold_read, a setting, is true), and d to open the page (in VS Code, d then Enter).
 """
 import concurrent.futures, html, itertools, json, logging, os, pathlib, re, shutil, sqlite3, sys, tempfile, time, urllib.parse, xml.etree.ElementTree
 import feedparser, lxml.html, markdown_it, requests, tqdm, tqdm.contrib.concurrent, trafilatura
@@ -16,8 +17,10 @@ USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101
 # where Firefox keeps its profiles on Windows, macOS and Linux
 FIREFOX_FOLDERS = (os.path.expandvars(r'%APPDATA%\Mozilla\Firefox\Profiles'), '~/Library/Application Support/Firefox/Profiles',
                    '~/.mozilla/firefox', '~/.config/mozilla/firefox', '~/snap/firefox/common/.mozilla/firefox')
+# where the .seen.json files go
+STATE_FOLDER = pathlib.Path('~/.local/state/rss2md').expanduser()
 # the settings a new .seen.json file starts with
-DEFAULT_SETTINGS = {'text_px': None, 'chars_per_line': 100, 'sidebar_px': 260, 'theme': 'system', 'accent': 'system'}
+DEFAULT_SETTINGS = {'text_px': None, 'chars_per_line': 100, 'sidebar_px': 260, 'theme': 'system', 'accent': 'system', 'output_folder': '~/.local/state/rss2md', 'fold_read': True, 'new_tab': True}
 # number of feeds and pages downloaded at once
 DOWNLOAD_NUM = 16
 # text length from which a feed's own article counts as full, so its page is not downloaded
@@ -46,11 +49,11 @@ if(h.tagName=="H3"){e.append(a);continue}d.open=1;s.append(a);d.append(s);h.d=d;
 const y=p=>p?p[1].offsetParent?p[1].getBoundingClientRect().top:NaN:1e9,L=n=>P.filter(p=>p[1].tagName=="H"+n),E=L(3),F=L(2),D=L(1),vis=X=>X.filter(p=>p[1].offsetParent),cur=X=>{/* the heading at the window's top (lower at the page's end);
  a folder/feed there -> its first child */const L=X[0]?.[1].tagName,is=p=>p[1].tagName==L,v=vis(P),c=L!="H3"&&cur(E);if(c)return v.slice(0,v.indexOf(c)+1).findLast(is);
 /* feed/folder of the current entry */const end=scrollY>0&&innerHeight+scrollY>=document.documentElement.scrollHeight-2,j=Math.max(0,pin&&Math.abs(scrollY-pin[1])<2?v.indexOf(pin[0]):v.findLastIndex(p=>y(p)<=(end?innerHeight/2:10)));const r=v.slice(j+1),k=r.findIndex(p=>p[1].tagName<=v[j]?.[1].tagName);
-return v[j]?.[1].tagName<L?(k<0?r:r.slice(0,k)).find(is):v.slice(0,j+1).findLast(is)||v.find(is)},go=(X,d)=>{const v=vis(X),i=v.indexOf(cur(X)),p=d>0?v[i+1]:y(v[i])<-9?v[i]:v[i-1];if(p){p[1].f=0;p[1].d&&(p[1].d.open=true);sync();p[1].scrollIntoView();pin=[p,scrollY];
+return v[j]?.[1].tagName<L?(k<0?r:r.slice(0,k)).find(is):v.slice(0,j+1).findLast(is)||v.find(is)},go=(X,d,read)=>{/* forward skips what is folded, back opens it */const v=d>0?vis(X):X,i=v.indexOf(cur(X)),p=d>0?v[i+1]:y(v[i])<-9?v[i]:v[i-1];if(p){if(read&&v[i]){v[i][1].f=1;for(let d=v[i][0].closest("details");d;d=d.parentElement.closest("details"))d.contains(p[0])||(d.open=false)}reveal(...p);pin=[p,scrollY];
 hl()}},/* q: this entry's start, then the one before */reveal=(a,h)=>{h.f=0;for(let d=a.closest("details");d;d=d.parentElement.closest("details"))d.open=true;sync();h.scrollIntoView()},hl=()=>{N.querySelectorAll(".cur").forEach(a=>a.classList.remove("cur"));[E,F,D].forEach(X=>cur(X)?.[0].classList.add("cur"));
 cur(E)?.[0].scrollIntoView({block:"nearest"})};addEventListener("scroll",hl);hl();addEventListener("keydown",v=>{const k=cur(E),a=k?.[1].querySelector("a"),h=4*(parseFloat(getComputedStyle(B).lineHeight)||24);
-v.ctrlKey||v.metaKey||v.altKey||({q:()=>go(E,-1),w:()=>go(E,1),a:()=>go(F,-1),s:()=>go(F,1),3:()=>go(D,-1),4:()=>go(D,1),1:()=>scrollBy(0,Math.min(0,Math.max(-h,y(k)))),2:()=>{const v=vis(P);scrollBy(0,Math.min(h,y(v[v.indexOf(k)+1])))},e:()=>{const d=cur(D)?.[0].closest("details");
-if(d)d.open=!d.open},/* VS Code opens only real clicks */d:()=>a&&(B.classList.contains("vscode-body")?a.focus():Object.assign(a,{target:"_blank",rel:"noopener"}).click())})[v.key]?.()})})()</script>"""
+v.ctrlKey||v.metaKey||v.altKey||({q:()=>go(E,-1),w:()=>go(E,1,getComputedStyle(B).getPropertyValue("--fold-read")>0),a:()=>go(F,-1),s:()=>go(F,1),3:()=>go(D,-1),4:()=>go(D,1),1:()=>scrollBy(0,Math.min(0,Math.max(-h,y(k)))),2:()=>{const v=vis(P);scrollBy(0,Math.min(h,y(v[v.indexOf(k)+1])))},e:()=>{const d=cur(D)?.[0].closest("details");
+if(d)d.open=!d.open},r:()=>{if(k){k[1].f=!k[1].f;sync();y(k)<0&&k[1].scrollIntoView();pin=[k,scrollY];hl()}},/* VS Code opens only real clicks */d:()=>a&&(B.classList.contains("vscode-body")?a.focus():a.click())})[v.key]?.()})})()</script>"""
 
 def article_markdown(page: str | bytes, url: str, is_excerpt: bool) -> str:
     """:return: the article in a web page, or in a feed's or WordPress's HTML (i.e., an excerpt, which may be too short for trafilatura), as Markdown."""
@@ -86,10 +89,10 @@ def fullest_article(url: str, page: str | bytes, feed_html: str) -> str:
     return max((article_markdown(source, url, source is feed_html) for source in (page, feed_html) if source), key=len, default='')
 
 def main():
-    opml_path = pathlib.Path(sys.argv[1]); seen_path = opml_path.with_suffix('.seen.json')
+    opml_path = pathlib.Path(sys.argv[1]); seen_path = STATE_FOLDER / f'{opml_path.stem}.seen.json'
     state = json.loads(seen_path.read_text('utf-8')) if seen_path.exists() else {}
     settings, saved = DEFAULT_SETTINGS | state.get('settings', {}), state.get('feeds', {})  # saved: folder, then feed, then entry ids, newest first
-    settings_css = (f'<style>:root{{--w:min({settings["sidebar_px"]}px,35vw);--ch:{settings["chars_per_line"]}ch' + (f';color-scheme:{settings["theme"]}' if settings['theme'] in ('light', 'dark') else '')
+    settings_css = (f'<style>:root{{--w:min({settings["sidebar_px"]}px,35vw);--ch:{settings["chars_per_line"]}ch' + ';--fold-read:1' * bool(settings['fold_read']) + (f';color-scheme:{settings["theme"]}' if settings['theme'] in ('light', 'dark') else '')
                     + (f';--ac:{settings["accent"]}' if settings['accent'] != 'system' else '') + '}' + (f'body{{font-size:{settings["text_px"]}px}}' if settings['text_px'] else '') + '</style>')
     seen = {entry_id for folder in saved.values() for ids in folder.values() for entry_id in ids}
     session = requests.Session(); session.headers['User-Agent'] = USER_AGENT
@@ -142,19 +145,24 @@ def main():
                 markdown.append(f'\n{f"*{date}*" if (date := entry.get("published")) else ""}\n\n{article}\n\n\x03\n')
             markdown.append('\n\x03\n'); contents.append('</details>')
         markdown.append('\n\x03\n'); contents.append('</details>')
-    if new:
-        output_name = f'rss2md_{opml_path.stem}_{time.strftime("%Y%m%d%H%M")}'  # named after the OPML file, as its .seen.json is
-        document = (f'**{output_name}**\n\n<details id="toc"><summary>Contents</summary>{"".join(contents)}</details>\n' + ''.join(markdown).translate(
-            {1: '<details open><summary>', 2: '</summary>', 3: '</details>'}) + f'\n<!-- layout and keys, for viewers that apply CSS and run scripts -->\n{CSS}{settings_css}\n{JS}\n')
-        pathlib.Path(output_name + '.md').write_text(document, 'utf-8')
-        body = markdown_it.MarkdownIt('commonmark', {'html': True}).enable('table').render(document).replace('<img ', '<img loading="lazy" ')
-        pathlib.Path(output_name + '.html').write_text(f"<!doctype html><meta charset=utf-8><title>{output_name}</title><style>:root{{--side:light-dark(#f4f4f2,#1c1d21)}}"
-                                                       "body{font:17px/1.65 system-ui,'Segoe UI',sans-serif;background:light-dark(#fcfcfb,#16171a);color:light-dark(#26282d,#d8d9dd)}"
-                                                       f'pre{{overflow:auto;padding:.8em;border-radius:6px;background:var(--line)}}</style>{body}', 'utf-8')
+    output_name = f'rss2md_{opml_path.stem}_{time.strftime("%Y%m%d%H%M")}'  # named after the OPML file, as its .seen.json is
+    (output_folder := pathlib.Path(settings['output_folder']).expanduser()).mkdir(parents=True, exist_ok=True)
+    outputs = [output_folder / (output_name + suffix) for suffix in ('.md', '.html')]
+    parts = [f'**{output_name}**\n\n<details id="toc"><summary>Contents</summary>{"".join(contents)}</details>\n',
+             *(part.translate({1: '<details open><summary>', 2: '</summary>', 3: '</details>'}) for part in markdown),
+             f'\n<!-- layout and keys, for viewers that apply CSS and run scripts -->\n{CSS}{settings_css}\n{JS}\n'] if new else [f'**{output_name}**\n\nNo new items.\n']
+    outputs[0].write_text(''.join(parts), 'utf-8')
+    renderer = markdown_it.MarkdownIt('commonmark', {'html': True}).enable('table')  # the parts end in blank lines, so they render apart, which shows progress
+    body = ''.join(map(renderer.render, tqdm.tqdm(parts, desc='Page'))).replace('<img ', '<img loading="lazy" ')
+    outputs[1].write_text(f"<!doctype html><meta charset=utf-8>{'<base target=_blank>' * bool(settings['new_tab'])}<title>{output_name}</title><style>:root{{--side:light-dark(#f4f4f2,#1c1d21)}}"
+                          "body{font:17px/1.65 system-ui,'Segoe UI',sans-serif;background:light-dark(#fcfcfb,#16171a);color:light-dark(#26282d,#d8d9dd)}"
+                          f'pre{{overflow:auto;padding:.8em;border-radius:6px;background:var(--line)}}{"" if new else "body{display:grid;place-content:center;min-height:100vh;margin:0;text-align:center}"}</style>{body}', 'utf-8')
     for folder, feed, entry in reversed(new):  # newest first
         if entry_id(entry): saved.setdefault(folder, {}).setdefault(feed, []).insert(0, entry_id(entry))
-    seen_path.write_text(json.dumps({'settings': settings, 'feeds': saved}, indent=1, ensure_ascii=False), 'utf-8')
+    STATE_FOLDER.mkdir(parents=True, exist_ok=True); seen_path.write_text(json.dumps({'settings': settings, 'feeds': saved}, indent=1, ensure_ascii=False), 'utf-8')
     print(len(new), 'new items')
+    for path in outputs:
+        print(path.resolve().as_uri())  # terminals make file:// addresses clickable
 
 if __name__ == '__main__':  # worker processes import this file, so main must not run then
     main()
