@@ -1,0 +1,42 @@
+{
+ "settings": {
+  "text_px": null,
+  "chars_per_line": 100,
+  "sidebar_px": 260,
+  "theme": "system",
+  "accent": "system"
+ },
+ "feeds": {
+  "Comics": {
+   "xkcd": [
+    "https://xkcd.com/3335/",
+    "https://xkcd.com/3334/",
+    "https://xkcd.com/3333/",
+    "https://xkcd.com/3332/"
+   ]
+  },
+  "Software": {
+   "Rust Blog": [
+    "https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/",
+    "https://blog.rust-lang.org/2026/11/16/enabling-parallel-frontend-on-nightly/",
+    "https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/",
+    "https://blog.rust-lang.org/2026/11/11/gsoc-2026-results/",
+    "https://blog.rust-lang.org/2026/11/03/Rustup-1.29.3/",
+    "https://blog.rust-lang.org/2026/10/26/how-to-fund-rust-contributors/",
+    "https://blog.rust-lang.org/2026/10/20/Rustup-1.29.2/",
+    "https://blog.rust-lang.org/2026/10/15/Rust-1.99.1/",
+    "https://blog.rust-lang.org/2026/10/02/demoting-i686-windows-targets-to-std-only/",
+    "https://blog.rust-lang.org/2026/10/01/Rust-1.99.0/"
+   ]
+  },
+  "Science": {
+   "Quanta Magazine": [
+    "https://www.quantamagazine.org/?p=169884",
+    "https://www.quantamagazine.org/?p=169816",
+    "https://www.quantamagazine.org/?p=169775",
+    "https://www.quantamagazine.org/?p=169720",
+    "https://www.quantamagazine.org/?p=169635"
+   ]
+  }
+ }
+}
