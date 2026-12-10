@@ -4,7 +4,9 @@
   "chars_per_line": 100,
   "sidebar_px": 260,
   "theme": "system",
-  "accent": "system"
+  "accent": "system",
+  "output_folder": "~/.local/state/rss2md",
+  "fold_read": true
  },
  "feeds": {
   "Comics": {
