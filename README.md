@@ -6,10 +6,12 @@ Usage: `python rss2md.py <path-to-opml>`
 
 <center>
 
-![Produces fancy .html outputs which support keyboard shortcuts and collapsing folders/feeds/items.](samples/feeds_sample_WebLight.png)
+![Produces fancy .html outputs which support keyboard shortcuts and collapsing folders/feeds/items.](samples/feeds_sample_WebLightTwoPane.png)
 
-![Produces fancy .md outputs which match the features of the .html outputs.](samples/feeds_sample_MarkdownLight.png)
+![Supports one-, two-, and three- pane views.](samples/feeds_sample_WebLightThreePane.png)
 
-![Outputs follow system themes.](samples/feeds_sample_MarkdownDark.png)
+![Produces fancy .md outputs which match the features of the .html outputs.](samples/feeds_sample_MarkdownLightTwoPane.png)
+
+![Follows system's light/dark mode.](samples/feeds_sample_WebDarkThreePane.png)
 
 </center>
