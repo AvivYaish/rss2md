@@ -1,5 +1,5 @@
 # rss2md
-A very simple RSS "reader" which saves new articles (including their full contents) in fancy .md and .html files, both supporting light/dark modes, collapsible folders/feeds/items, resizable sidebar TOC, and keyboard shortcuts (r to mark as read, e to collapse sections, \` to open the sidebar, 1/2 to scroll within an article, q/w move between articles, a/s between feeds, and 3/4 between folders).
+A very simple RSS "reader" which saves new articles (including their full contents) in fancy .md and .html files, both supporting light/dark modes, collapsible folders/feeds/items, resizable sidebar TOC, and keyboard shortcuts (r to mark as read, e to collapse sections, t to switch between 1 and 3 pane views, y to change the auto-collapse/mark-as-read modes, \` to open the sidebar, 1/2 to scroll within an article, q/w move between articles, a/s between feeds, and 3/4 between folders).
 Outputs also look nice when opened on small phone screens, check out the samples in `./samples/`!
 
 Usage: `python rss2md.py <path-to-opml>`
